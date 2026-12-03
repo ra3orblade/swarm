@@ -195,10 +195,17 @@ const favicon =
     .match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/g)
     ?.join("\n") ?? "";
 
+/** One JSON-LD block. `<` is escaped so no string in the data can close the script element. */
+const jsonLd = (data: unknown) =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
 type Page = {
+  /** The whole `<title>`, brand included — see GUIDE_TITLES for why it is not appended here. */
   title: string;
   description: string;
   path: string;
+  /** Trail below the site root, as [name, path]; the page itself is the last entry. */
+  crumbs: Array<[string, string]>;
   nav: "docs" | "changelog";
   side?: string;
   body: string;
@@ -207,15 +214,32 @@ const shell = (p: Page) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc(p.title)} — Swarm</title>
+<title>${esc(p.title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${esc(p.description)}">
-<meta property="og:title" content="${esc(p.title)} — Swarm">
+<link rel="canonical" href="${SITE}/${p.path}">
+<meta property="og:site_name" content="Swarm">
+<meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${SITE}/${p.path}">
 <meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(p.title)}">
+<meta name="twitter:description" content="${esc(p.description)}">
+<meta name="twitter:image" content="${SITE}/og.png">
+${jsonLd({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [["Swarm", ""] as [string, string], ...p.crumbs].map(([name, path], i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name,
+    item: `${SITE}/${path}`,
+  })),
+})}
 <meta name="google-site-verification" content="uU32AJFjQBkHR9pOl_a3olAgDNoMRF3CMn6rJ8hQiIg">
 <meta name="color-scheme" content="dark">
 ${favicon}
@@ -253,6 +277,57 @@ ${favicon}
 const short = (t: string, n: number) =>
   t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`;
 
+// ── what a search result shows ──────────────────────────────────────────────
+// A result is a title and a snippet read with no page around them. "Desktop app" is a fine
+// heading under a Swarm header and says nothing in a list of ten other sites, and a search
+// engine drops a trailing "— Swarm" whenever it decides the site name already covers it. So the
+// product name sits inside the title's own words, and the description is the doc's opening
+// paragraph rather than a restatement of the heading.
+const GUIDE_TITLES: Record<string, string> = {
+  "01-getting-started": "Getting started with Swarm",
+  "02-dashboard": "The Swarm dashboard",
+  "03-rules-and-config": "Swarm rules and configuration",
+  "04-claims-and-worktrees": "Claims and worktrees in Swarm",
+  "05-runtime-resources": "Runtime resources in Swarm",
+  "06-pull-requests": "Pull requests in Swarm",
+  "07-cli": "Swarm CLI reference",
+  "08-mcp": "Swarm MCP server for agents",
+  "09-desktop-app": "Swarm desktop app",
+  "10-privacy-and-faq": "Swarm privacy and FAQ",
+  "11-teams": "Swarm Teams",
+  "12-observatory": "Swarm Observatory: what Swarm can tell you",
+  "13-security": "Swarm security",
+};
+/** A guide added without an entry still gets the product name in its title. */
+const guideTitle = (d: Doc) =>
+  GUIDE_TITLES[d.slug] ?? (/\bSwarm\b/.test(d.title) ? d.title : `${d.title} in Swarm`);
+
+/** Markdown inline syntax → the words a reader sees. */
+const plain = (line: string) =>
+  line
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+/** The doc's opening paragraph of prose — whole, however the source wraps it. Fenced blocks are
+ *  dropped first (a diagram's first line is not a description), then headings, the Status line,
+ *  tables, quotes and lists are passed over, and so is a paragraph that only introduces what
+ *  follows it ("…later wins:"). Only the intro and the first section are read (many docs open
+ *  straight into "## Why"): a sentence from deeper in describes that section, not the page.
+ *  Empty when a doc opens with none; the caller has a fallback. */
+const lede = (d: Doc) =>
+  d.body
+    .split(/^(?=## )/m)
+    .slice(0, 2)
+    .join("")
+    .replace(/^```[\s\S]*?^```/gm, "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter((p) => p && !/^(Status:|#|\||>|[-*+] |\d+\. |<|---)/.test(p))
+    .map(plain)
+    .find((p) => p.length >= 60 && !p.endsWith(":")) ?? "";
+
 const wrapTables = (html: string) =>
   html.replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, "</table></div>");
 
@@ -285,12 +360,27 @@ const renderDoc = (d: Doc, kind: "guide" | "design") => {
   writeFileSync(
     join(outDir, dir, `${d.slug}.html`),
     shell({
-      title: d.title,
-      description:
+      title:
         kind === "guide"
+          ? `${guideTitle(d)} — Swarm Docs`
+          : `${d.title.replace(/ — design$/, "")} — Swarm design docs`,
+      description:
+        short(lede(d), 158) ||
+        (kind === "guide"
           ? `Swarm guide: ${d.title}.`
-          : `Swarm design doc ${d.slug.slice(0, 2)}: ${d.title}.`,
+          : `Swarm design doc ${d.slug.slice(0, 2)}: ${d.title}.`),
       path: `docs/${dir}${d.slug}`,
+      crumbs:
+        kind === "guide"
+          ? [
+              ["Docs", "docs/"],
+              [d.title, `docs/${d.slug}`],
+            ]
+          : [
+              ["Docs", "docs/"],
+              ["Design docs", "docs/design/"],
+              [d.title, `docs/design/${d.slug}`],
+            ],
       nav: "docs",
       side: kind === "guide" ? sideNav(d.slug) : designNav(d.slug),
       body,
@@ -311,10 +401,11 @@ const guideCards = guide
 writeFileSync(
   join(outDir, "index.html"),
   shell({
-    title: "Docs",
+    title: "Swarm Docs — install, dashboard, rules, claims, CLI and MCP",
     description:
-      "Swarm user guide: install, dashboard, rules & config, claims, runtime resources, PRs, CLI, MCP, desktop app.",
+      "The Swarm user guide: install it, read the dashboard, write rules, claim tasks and worktrees, hold runtime resources, merge PRs, and use the CLI, MCP tools and desktop app.",
     path: "docs/",
+    crumbs: [["Docs", "docs/"]],
     nav: "docs",
     side: sideNav(),
     body: `<h1>Docs</h1><p>How to install Swarm and use it day to day. Looking for how it's built? See the <a href="/docs/design/">design docs</a>.</p><div class="cards">${guideCards}</div>`,
@@ -337,10 +428,14 @@ const designCards = design
 writeFileSync(
   join(outDir, "design", "index.html"),
   shell({
-    title: "Design docs",
+    title: "Swarm design docs — architecture, data model, protocol, roadmap",
     description:
       "How Swarm is built: vision, architecture, data model, protocol, interface, roadmap.",
     path: "docs/design/",
+    crumbs: [
+      ["Docs", "docs/"],
+      ["Design docs", "docs/design/"],
+    ],
     nav: "docs",
     side: designNav(),
     body: `<h1>Design docs</h1><p>Internal design notes — how Swarm is built and where it's going. For using it, see the <a href="/docs/">user guide</a>.</p>${rewriteLinks(md(intro), "design")}<div class="cards">${designCards}</div>`,
@@ -352,9 +447,10 @@ const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").split("\n").s
 writeFileSync(
   join(root, "site", "changelog.html"),
   shell({
-    title: "Changelog",
+    title: "Swarm changelog and release notes",
     description: `Swarm release notes — what changed in each version, latest v${version}.`,
     path: "changelog",
+    crumbs: [["Changelog", "changelog"]],
     nav: "changelog",
     body: `<h1>Changelog</h1>${wrapTables(rewriteLinks(md(changelog), "root"))}<p class="src">Source: <a href="${REPO}/blob/main/CHANGELOG.md">CHANGELOG.md</a> · binaries on <a href="${REPO}/releases">GitHub Releases</a>.</p>`,
   }),
