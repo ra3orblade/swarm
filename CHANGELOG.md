@@ -4,6 +4,7 @@ Every Swarm release, newest first. Each one starts with a short summary, then th
 
 | Version | Date | Summary |
 | --- | --- | --- |
+| [0.18.4](#0184--2026-12-18) | Dec 18 | Every table on fancy-grid · desktop updates download again · three zip advisories closed |
 | [0.18.3](#0183--2026-11-26) | Nov 26 | A quarter of the CPU with many agents · hooks answer in 3 ms · News heading menus and AI news |
 | [0.18.2](#0182--2026-10-26) | Oct 26 | The desktop updater's manifest · the Stats strip and News heading · two dependency advisories |
 | [0.18.1](#0181--2026-10-24) | Oct 24 | The news as a paper · a switch for advisories |
@@ -33,6 +34,24 @@ Every Swarm release, newest first. Each one starts with a short summary, then th
 | [0.3.0](#030--2026-08-22) | Aug 22 | Config · runtime resources · PRs view |
 | [0.2.2](#022--2026-08-21) | Aug 21 | The npm package |
 | [0.0.6](#006--2026-08-21) | Aug 21 | The first signed macOS build |
+
+## [0.18.4] — 2026-12-18
+
+Every table in the dashboard now runs on [fancy-grid](https://github.com/ra3orblade/fancy-grid), a data-grid package I wrote for Swarm and other projects. The 25 large grids keep their columns, widths, sorting, filters and saved layouts, but rows are now virtualised against the page scroll instead of paged, and the header stays at the top as you scroll. The nine small tables (Rules, Files, Context, Graphs, Security, News sources) use its static-table preset. The patch also fixes the desktop updater's download links, the three `zip` advisories, and the site's names in search results.
+
+### Changes
+
+- **The data grids are fancy-grid** (M11.16). Sorting cycles ascending → descending → off from the header; the column menu (on the caret, or right-click) hides, reorders and resizes columns and turns on a filter row. Each grid's layout is saved per grid, and a layout saved by the old grid is carried over the first time. The pager is gone: a grid is as tall as its rows and draws only the ones on screen. Numeric headers are right-aligned over their numbers. "Reset layout" is gone for now; fancy-grid's column list has no equivalent yet.
+- **The small tables are fancy-grid too** (M11.17), on its static preset: no menus or sorting, selectable text, the same row heights and column shares as before. Header labels now line up with the values under them; they used to sit 12 px to the right.
+- **The dashboard stylesheet is smaller.** It imports fancy-grid's grid-only stylesheet, so `dashboard.css` is 92 KB, against 106 KB with the full one.
+
+### Fixes
+
+- **Desktop updates download again.** The update manifest pointed at the draft release's `untagged-…` asset URLs, which 404 once the release is published, so 0.18.2 and 0.18.3 failed with *Download request failed with status: 404 Not Found*. It now uses the tag's URLs. The app reads the manifest of the latest release, so 0.18.2 and 0.18.3 can update to 0.18.4 normally.
+- **Three `zip` advisories closed** (one critical, one high, one medium) by moving the desktop app to `tauri-plugin-updater` 2.14.1, which uses `zip` 9.8.2. The crate is only built for Windows. Tauri moves from 2.11 to 2.12 with it.
+- **News › Sources scrolls.** The window clipped its 51 sources at the bottom, and the "add a source" field below them was out of reach.
+- **The task source no longer hands out finished tasks** when a row's text contains a stray triple backtick: it used to swallow the rest of the row, status included, so `swarm_next_task` offered a ✅ task.
+- **Search engines name the site Swarm**, not Vercel: the site declares its name, every page has a canonical URL and its own description, and guide titles carry the product name.
 
 ## [0.18.3] — 2026-11-26
 
