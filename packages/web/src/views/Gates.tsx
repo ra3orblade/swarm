@@ -242,7 +242,6 @@ function RecurringFailures({ rows }: { rows: FailingRow[] }) {
         columns={FAILING_COLUMNS}
         rows={rows}
         rowKey={(f) => f.fingerprint}
-        defaultPageSize={0}
       />
       <p className="dim note">
         One session hammering a command is the Stuck badge's business. Several sessions failing on
@@ -315,13 +314,7 @@ export function Gates() {
   return (
     <>
       <Section title="Gates" hint={hint}>
-        <DataGrid
-          id="gate-health"
-          columns={COLUMNS}
-          rows={gates}
-          rowKey={(g) => g.gate}
-          defaultPageSize={0}
-        />
+        <DataGrid id="gate-health" columns={COLUMNS} rows={gates} rowKey={(g) => g.gate} />
         <p className="dim note">
           Flaky = the same gate returned both a pass and a fail on one task. A gate that fails on
           one task and passes on another is doing its job, and is not counted. Durations cover

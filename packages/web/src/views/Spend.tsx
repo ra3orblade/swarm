@@ -281,7 +281,6 @@ function BucketTable({ id, label, rows, name, color }: BucketTableProps) {
       rows={sorted}
       rowKey={(r) => r.key}
       trailing={{ width: 34, cell: () => null }}
-      defaultPageSize={0}
     />
   );
 }
