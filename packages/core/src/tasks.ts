@@ -28,20 +28,52 @@ const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*\d[\w.-]*$/; // M0.3, T-12, WEB1 … not p
 const DEP_RE = /[A-Za-z][A-Za-z0-9_-]*\d[\w.]*/g;
 
 /** Split a table row on `|`, ignoring pipes inside backtick code spans (`a|b`). */
+/**
+ * Split a table row on `|`, except inside a code span. A span opens at a run of backticks and
+ * closes at the next run of the same length; a run with no partner is literal text, as in
+ * CommonMark. Toggling on every backtick instead let one stray fence (a row that mentions
+ * "``` fences") swallow the rest of the row, status cell included, so a ✅ task read as todo.
+ */
 function splitRow(line: string): string[] {
   const t = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   const cells: string[] = [];
   let cur = "";
-  let code = false;
-  for (const ch of t) {
-    if (ch === "`") code = !code;
-    if (ch === "|" && !code) {
+  let i = 0;
+  while (i < t.length) {
+    if (t[i] === "`") {
+      let n = 0;
+      while (t[i + n] === "`") n += 1;
+      const close = closingRun(t, i + n, n);
+      const end = close === -1 ? i + n : close + n;
+      cur += t.slice(i, end);
+      i = end;
+    } else if (t[i] === "|") {
       cells.push(cur.trim());
       cur = "";
-    } else cur += ch;
+      i += 1;
+    } else {
+      cur += t[i];
+      i += 1;
+    }
   }
   cells.push(cur.trim());
   return cells;
+}
+
+/** Index of the next run of exactly `n` backticks at or after `from`, or -1. */
+function closingRun(text: string, from: number, n: number): number {
+  let i = from;
+  while (i < text.length) {
+    if (text[i] !== "`") {
+      i += 1;
+      continue;
+    }
+    let m = 0;
+    while (text[i + m] === "`") m += 1;
+    if (m === n) return i;
+    i += m;
+  }
+  return -1;
 }
 
 function isSeparator(line: string): boolean {
