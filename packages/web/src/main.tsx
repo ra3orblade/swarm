@@ -16,7 +16,7 @@ import "./menus";
 import { applyStoredTheme } from "./lib/theme";
 import { installTooltip } from "./lib/tooltip";
 // fancy-grid's stylesheet first, so the dashboard's theme of it (in dashboard.css) wins.
-import "@react-fancy-grid/core/runtime.css";
+import "@react-fancy-grid/core/grid.css";
 import "./styles/dashboard.css";
 
 // Before the first render: an effect runs after paint, which would flash light at a dark-theme user.

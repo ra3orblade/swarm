@@ -91,7 +91,7 @@
         "@dnd-kit/modifiers": "^9.0.0",
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
-        "@react-fancy-grid/core": "^0.2.0",
+        "@react-fancy-grid/core": "^0.2.1",
         "@react-fancy-menus/core": "^0.2.1",
         "@swarm/client": "workspace:*",
         "@swarm/core": "workspace:*",
@@ -151,7 +151,7 @@
 
     "@ra3orblade/swarm-team": ["@ra3orblade/swarm-team@workspace:packages/team"],
 
-    "@react-fancy-grid/core": ["@react-fancy-grid/core@0.2.0", "", { "dependencies": { "@dnd-kit/core": "^6.3.1", "@dnd-kit/modifiers": "^9.0.0", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@phosphor-icons/react": "^2", "@tanstack/react-virtual": "^3.10.8", "clsx": "^2.1.1", "d3-array": "^3.2.5", "d3-drag": "^3.0.1", "d3-force": "^3.0.1", "d3-scale": "^4.0.3", "d3-selection": "^3.0.1", "d3-shape": "^3.2.1", "d3-zoom": "^3.0.1", "pixi.js": "^8.23.0" }, "peerDependencies": { "@react-fancy-menus/core": "^0.2.1", "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-2KIiyYDp9MKS82YecrpZz4/3RgmAridDOsvh1op6kG8ijDQZIRR1C0vlKYJUTf029yy3LgfBl7qhOrV8SPCVJw=="],
+    "@react-fancy-grid/core": ["@react-fancy-grid/core@0.2.1", "", { "dependencies": { "@dnd-kit/core": "^6.3.1", "@dnd-kit/modifiers": "^9.0.0", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@phosphor-icons/react": "^2", "@tanstack/react-virtual": "^3.10.8", "clsx": "^2.1.1", "d3-array": "^3.2.5", "d3-drag": "^3.0.1", "d3-force": "^3.0.1", "d3-scale": "^4.0.3", "d3-selection": "^3.0.1", "d3-shape": "^3.2.1", "d3-zoom": "^3.0.1", "pixi.js": "^8.23.0" }, "peerDependencies": { "@react-fancy-menus/core": "^0.2.1", "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-R2IJdIXgxpq+vdantt5uZQaSpFC8qnzF8+Ga2n65oF5INqYqYOxVQu2SfHYPaQzz3yv9tuDD73zwqF6gc3ke0g=="],
 
     "@react-fancy-menus/core": ["@react-fancy-menus/core@0.2.1", "", { "dependencies": { "@dnd-kit/core": "^6.3.1", "@dnd-kit/modifiers": "^9.0.0", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@floating-ui/react-dom": "^2.1.2", "@phosphor-icons/react": "^2", "@tanstack/react-virtual": "^3.10.8", "clsx": "^2.1.1" }, "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" } }, "sha512-0xPj1m56LW59U92mQ21OxfDU+yr0wc3kx3pWSYiYlH8RctSXKCZNz1U6qe9YZOwflgs8l08GSKHcQS8zo6zsTg=="],
 

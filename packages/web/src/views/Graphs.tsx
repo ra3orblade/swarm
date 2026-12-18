@@ -19,6 +19,7 @@ import {
   Matrix,
   type MatrixEdge,
 } from "../components/graphs";
+import { type MiniColumn, MiniTable } from "../components/MiniTable";
 import { Panel } from "../components/Panel";
 import { Badge, Empty, Loading, Section } from "../components/ui";
 import { agentSort } from "../lib/agents";
@@ -305,6 +306,39 @@ function Lineage({
   );
 }
 
+const LOOP_COLUMNS: MiniColumn<TransitionGraph["loops"][number]>[] = [
+  {
+    key: "loop",
+    label: "loop",
+    weight: 52,
+    cell: (loop) => (
+      <>
+        {loop.tools.map((tool, i) => (
+          <span key={tool}>
+            {i > 0 && <span className="dim"> → </span>}
+            <span className="br">{toolLabel(tool)}</span>
+          </span>
+        ))}
+        {loop.tools.length === 1 && <span className="dim"> itself</span>}
+      </>
+    ),
+  },
+  {
+    key: "trips",
+    label: "round trips",
+    weight: 26,
+    num: true,
+    cell: (loop) => <b>{loop.weight.toLocaleString()}</b>,
+  },
+  {
+    key: "sessions",
+    label: "sessions",
+    weight: 22,
+    num: true,
+    cell: (loop) => loop.sessions,
+  },
+];
+
 function Transitions({ graph, scoped }: { graph: TransitionGraph | null; scoped: boolean }) {
   if (!graph) return <Loading />;
   if (graph.nodes.length === 0) {
@@ -334,39 +368,12 @@ function Transitions({ graph, scoped }: { graph: TransitionGraph | null; scoped:
       <Panel title="Round trips" hint="a tool pair that keeps handing back">
         {loops.length > 0 ? (
           <>
-            <table className="mini">
-              <colgroup>
-                <col style={{ width: "52%" }} />
-                <col style={{ width: "26%" }} />
-                <col style={{ width: "22%" }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>loop</th>
-                  <th className="num">round trips</th>
-                  <th className="num">sessions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loops.map((loop) => (
-                  <tr key={loop.tools.join(">")}>
-                    <td className="clip">
-                      {loop.tools.map((tool, i) => (
-                        <span key={tool}>
-                          {i > 0 && <span className="dim"> → </span>}
-                          <span className="br">{toolLabel(tool)}</span>
-                        </span>
-                      ))}
-                      {loop.tools.length === 1 && <span className="dim"> itself</span>}
-                    </td>
-                    <td className="num">
-                      <b>{loop.weight.toLocaleString()}</b>
-                    </td>
-                    <td className="num">{loop.sessions}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <MiniTable
+              id="graph-loops"
+              rows={loops}
+              rowKey={(loop) => loop.tools.join(">")}
+              columns={LOOP_COLUMNS}
+            />
             <p className="dim note">
               A loop is ordinary work — <code>Read → Edit</code> is what writing code looks like. It
               only counts as stuck when the calls inside it are <em>failing</em>, which is what the{" "}

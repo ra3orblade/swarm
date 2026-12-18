@@ -11,7 +11,7 @@ Run `bun run build:web` after changing anything here. It is also wired to `posti
 api/       talking to swarmd — one fetch path, typed routes, polling
 state/     zustand stores: the snapshot, what the user is looking at, grid layouts
 app/       the shell — header, sidebar, view registry, error boundary
-components/ reusable pieces: DataGrid, charts, ui primitives
+components/ reusable pieces: DataGrid, MiniTable, charts, ui primitives
 lib/       pure helpers — formatting, paths, the agent palette, icons
 views/      one directory or file per view
 ```

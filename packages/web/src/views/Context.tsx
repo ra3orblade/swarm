@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { routes } from "../api/endpoints";
 import { useResource } from "../api/useResource";
 import { BarList } from "../components/BarList";
+import { type MiniColumn, MiniTable } from "../components/MiniTable";
 import { Columns, Panel } from "../components/Panel";
 import { Empty, Failed, Loading, Section, Stat, StatRow } from "../components/ui";
 import { useSnapshot } from "../state/snapshot";
@@ -37,6 +38,55 @@ export function toolLabel(tool: string): string {
     .join("")
     .toLowerCase();
   return `${m[2]} · ${server}`;
+}
+
+function worstColumns(
+  titleOf: (id: string) => string | null | undefined,
+): MiniColumn<ContextReport["sessions"][number]>[] {
+  return [
+    {
+      key: "session",
+      label: "session",
+      weight: 31,
+      cell: (s) => titleOf(s.sessionId) ?? s.sessionId.slice(0, 8),
+    },
+    {
+      key: "returned",
+      label: "returned",
+      weight: 15,
+      num: true,
+      cell: (s) => chars(s.toolChars),
+    },
+    {
+      key: "wasted",
+      label: "wasted",
+      weight: 14,
+      num: true,
+      cell: (s) => <b>{chars(s.wastedChars)}</b>,
+    },
+    {
+      key: "share",
+      label: "share",
+      weight: 11,
+      num: true,
+      cell: (s) => `${Math.round(s.wasteShare * 100)}%`,
+    },
+    {
+      key: "worst",
+      label: "worst files",
+      weight: 29,
+      cell: (s) =>
+        s.worst.slice(0, 2).map((w) => (
+          <span
+            key={w.path}
+            className="br"
+            title={`${w.path} — read ${w.reads}× · ${chars(w.wastedChars)} chars re-read`}
+          >
+            {w.path.split("/").at(-1)} <b>{w.reads}×</b>
+          </span>
+        )),
+    },
+  ];
 }
 
 export function Context() {
@@ -108,51 +158,13 @@ export function Context() {
 
         <Panel title="Re-read waste" hint="the same file, read again">
           {worst.length > 0 ? (
-            <table className="mini">
-              <colgroup>
-                <col style={{ width: "31%" }} />
-                <col style={{ width: "15%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "11%" }} />
-                <col style={{ width: "29%" }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>session</th>
-                  <th className="num">returned</th>
-                  <th className="num">wasted</th>
-                  <th className="num">share</th>
-                  <th>worst files</th>
-                </tr>
-              </thead>
-              <tbody>
-                {worst.map((s) => (
-                  <tr
-                    key={s.sessionId}
-                    onClick={() => openSession(s.sessionId)}
-                    className="clickable"
-                  >
-                    <td>{titleOf(s.sessionId) ?? s.sessionId.slice(0, 8)}</td>
-                    <td className="num">{chars(s.toolChars)}</td>
-                    <td className="num">
-                      <b>{chars(s.wastedChars)}</b>
-                    </td>
-                    <td className="num">{Math.round(s.wasteShare * 100)}%</td>
-                    <td className="clip">
-                      {s.worst.slice(0, 2).map((w) => (
-                        <span
-                          key={w.path}
-                          className="br"
-                          title={`${w.path} — read ${w.reads}× · ${chars(w.wastedChars)} chars re-read`}
-                        >
-                          {w.path.split("/").at(-1)} <b>{w.reads}×</b>
-                        </span>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <MiniTable
+              id="context-worst"
+              rows={worst}
+              rowKey={(s) => s.sessionId}
+              onRowClick={(s) => openSession(s.sessionId)}
+              columns={worstColumns(titleOf)}
+            />
           ) : (
             <div className="dim">Nothing was read twice — no waste to report.</div>
           )}

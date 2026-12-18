@@ -9,12 +9,83 @@ import type { HeatReport } from "@swarm/core/heat";
 import { useMemo } from "react";
 import { routes } from "../api/endpoints";
 import { useResource } from "../api/useResource";
+import { type MiniColumn, MiniTable } from "../components/MiniTable";
 import { Columns, Panel, Stack } from "../components/Panel";
 import { PathCell } from "../components/PathCell";
 import { Empty, Failed, Loading, Section, Stat, StatRow } from "../components/ui";
 import { shortPath } from "../lib/format";
 import { disambiguate } from "../lib/paths";
 import { useUiStore } from "../state/ui";
+
+function hotColumns(hints: Map<string, string>): MiniColumn<HeatReport["files"][number]>[] {
+  return [
+    {
+      key: "path",
+      label: "path",
+      weight: 46,
+      cls: "path",
+      title: (f) => shortPath(f.path),
+      cell: (f) => <PathCell path={f.path} hint={hints.get(f.path)} />,
+    },
+    {
+      key: "touches",
+      label: "touches",
+      weight: 15,
+      num: true,
+      cell: (f) => <b>{f.touches.toLocaleString()}</b>,
+    },
+    {
+      key: "sessions",
+      label: "sessions",
+      weight: 13,
+      num: true,
+      cell: (f) => f.sessions,
+    },
+    {
+      key: "rereads",
+      label: "re-reads",
+      weight: 13,
+      num: true,
+      cell: (f) => f.rereads.toLocaleString(),
+    },
+    {
+      key: "writes",
+      label: "writes",
+      weight: 13,
+      num: true,
+      cell: (f) => f.writes.toLocaleString(),
+    },
+  ];
+}
+
+function candidateColumns(
+  hints: Map<string, string>,
+): MiniColumn<HeatReport["candidates"][number]>[] {
+  return [
+    {
+      key: "path",
+      label: "path",
+      weight: 58,
+      cls: "path",
+      title: (f) => shortPath(f.path),
+      cell: (f) => <PathCell path={f.path} hint={hints.get(f.path)} />,
+    },
+    {
+      key: "rereads",
+      label: "re-reads",
+      weight: 22,
+      num: true,
+      cell: (f) => <b>{f.rereads.toLocaleString()}</b>,
+    },
+    {
+      key: "sessions",
+      label: "sessions",
+      weight: 20,
+      num: true,
+      cell: (f) => f.sessions,
+    },
+  ];
+}
 
 export function Files() {
   const project = useUiStore((s) => s.project);
@@ -79,72 +150,24 @@ export function Files() {
 
       <Columns>
         <Panel title="Hottest files" hint="every touch, across sessions">
-          <table className="mini">
-            <colgroup>
-              <col style={{ width: "46%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "13%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>path</th>
-                <th className="num">touches</th>
-                <th className="num">sessions</th>
-                <th className="num">re-reads</th>
-                <th className="num">writes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {files.map((f) => (
-                <tr key={f.path}>
-                  <td className="clip path" title={shortPath(f.path)}>
-                    <PathCell path={f.path} hint={fileHints.get(f.path)} />
-                  </td>
-                  <td className="num">
-                    <b>{f.touches.toLocaleString()}</b>
-                  </td>
-                  <td className="num">{f.sessions}</td>
-                  <td className="num">{f.rereads.toLocaleString()}</td>
-                  <td className="num">{f.writes.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <MiniTable
+            id="files-hot"
+            rows={files}
+            rowKey={(f) => f.path}
+            columns={hotColumns(fileHints)}
+          />
         </Panel>
 
         <Stack>
           <Panel title="Worth writing down" hint="read again and again, rarely written">
             {candidates.length > 0 ? (
               <>
-                <table className="mini">
-                  <colgroup>
-                    <col style={{ width: "58%" }} />
-                    <col style={{ width: "22%" }} />
-                    <col style={{ width: "20%" }} />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>path</th>
-                      <th className="num">re-reads</th>
-                      <th className="num">sessions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {candidates.map((f) => (
-                      <tr key={f.path}>
-                        <td className="clip path" title={shortPath(f.path)}>
-                          <PathCell path={f.path} hint={candHints.get(f.path)} />
-                        </td>
-                        <td className="num">
-                          <b>{f.rereads.toLocaleString()}</b>
-                        </td>
-                        <td className="num">{f.sessions}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <MiniTable
+                  id="files-candidates"
+                  rows={candidates}
+                  rowKey={(f) => f.path}
+                  columns={candidateColumns(candHints)}
+                />
                 <p className="dim note">
                   Several sessions keep reading these and rarely change them — the conclusion is
                   being re-derived every time. Put it in <code>CLAUDE.md</code> once instead.
