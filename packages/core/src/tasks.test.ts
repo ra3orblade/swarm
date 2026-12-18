@@ -68,6 +68,24 @@ describe("task source", () => {
     expect(t.map((x) => x.status)).toEqual(["done", "done", "done", "todo", "todo", "active"]);
     expect(t[2]?.statusText).toContain("2026-08-20");
   });
+  it("a stray fence in the task text does not swallow the status cell", () => {
+    // M11.14 says "backticks and ``` fences": toggling code mode on every backtick left the
+    // fence open, merged Depends and Status into the task text, and handed out a done task.
+    const doc = `## M11 — Grids
+| ID | Task | Depends | Status |
+|----|------|---------|--------|
+| M11.14 | Render \`**bold**\`, backticks and \`\`\` fences | M11.13 | ✅ 2026-12-01 |
+| M11.15 | Pipes in code stay put: \`\`a | b\`\` and \`x|y\` | — | ⚪ |
+`;
+    const tasks = parseMarkdownTasks(doc);
+    expect(tasks.map((t) => [t.id, t.status])).toEqual([
+      ["M11.14", "done"],
+      ["M11.15", "todo"],
+    ]);
+    expect(tasks[0]?.depends).toEqual(["M11.13"]);
+    expect(tasks[1]?.title).toContain("``a | b``");
+  });
+
   it("status glyphs and words", () => {
     expect(statusOf("✅ 2026")).toBe("done");
     expect(statusOf("done")).toBe("done");
