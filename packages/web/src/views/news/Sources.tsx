@@ -15,6 +15,7 @@ import { useState } from "react";
 import { checkFeed, switchFeed } from "../../api/actions";
 import { routes } from "../../api/endpoints";
 import { useResource } from "../../api/useResource";
+import { type MiniColumn, MiniTable } from "../../components/MiniTable";
 import { Modal } from "../../components/Modal";
 import { Absent, Badge, type BadgeTone, Failed, Loading } from "../../components/ui";
 import { copyText } from "../../lib/copy";
@@ -99,41 +100,19 @@ function SourcesBody({ data, reload }: { data: NewsFeedsReport; reload: () => vo
         <code>[security] kinds</code> stays off whatever its switch says.
       </p>
       {refused && <p className="note bad">{refused}</p>}
-      <table className="mini">
-        <colgroup>
-          <col style={{ width: "25%" }} />
-          <col style={{ width: "10%" }} />
-          <col style={{ width: "22%" }} />
-          <col style={{ width: "8%" }} />
-          <col style={{ width: "7%" }} />
-          <col style={{ width: "11%" }} />
-          <col style={{ width: "17%" }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>source</th>
-            <th>kind</th>
-            <th>state</th>
-            <th>format</th>
-            <th className="num">items</th>
-            <th>last read</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {feeds.map((f) => (
-            <SourceRow
-              key={f.url}
-              f={f}
-              switchable={f.source === "config" || kinds.has(f.kind)}
-              busy={busy}
-              offline={data.offline}
-              onToggle={toggle}
-              onCheck={check}
-            />
-          ))}
-        </tbody>
-      </table>
+      <MiniTable
+        id="news-sources"
+        rowPx={36}
+        rows={feeds}
+        rowKey={(f) => f.url}
+        columns={sourceColumns({
+          switchable: (f) => f.source === "config" || kinds.has(f.kind),
+          busy,
+          offline: data.offline,
+          onToggle: toggle,
+          onCheck: check,
+        })}
+      />
 
       <div className="setup-row">
         <label htmlFor="news-source-url">add a source</label>
@@ -180,66 +159,91 @@ function SiteIcon({ site }: { site: string }) {
 }
 
 /** One source in the table: what it is, how its last read went, its switch and its check. */
-function SourceRow({
-  f,
+/** The sources table's columns; `switchable` is false for a built-in `[security] kinds` leaves out. */
+function sourceColumns({
   switchable,
   busy,
   offline,
   onToggle,
   onCheck,
 }: {
-  f: NewsFeedState;
-  /** False for a built-in of a kind `[security] kinds` leaves out: no switch turns it on. */
-  switchable: boolean;
+  switchable: (f: NewsFeedState) => boolean;
   busy: string | null;
   offline: boolean;
   onToggle: (name: string, on: boolean) => void;
   onCheck: (url: string) => void;
-}) {
-  const off = f.state === "off";
-  return (
-    <tr>
-      <td className="clip" title={f.url}>
+}): MiniColumn<NewsFeedState>[] {
+  return [
+    {
+      key: "source",
+      label: "source",
+      weight: 25,
+      title: (f) => f.url,
+      cell: (f) => (
         <span className="src-name">
           <SiteIcon site={f.site ?? ""} />
           <b>{f.name}</b>
           {f.source === "config" && <span className="dim">yours</span>}
         </span>
-      </td>
-      <td>
-        <Badge>{KIND_LABEL[f.kind]}</Badge>
-      </td>
-      <td className="clip" title={f.note || undefined}>
-        <Badge tone={STATE_TONE[f.state] ?? "plain"}>{f.state}</Badge>
-        {f.note && <span className="dim"> {f.note}</span>}
-      </td>
-      <td>{f.format ? <code>{f.format}</code> : <Absent />}</td>
-      <td className="num">{f.items}</td>
-      <td className="dim" title={f.lastOk ?? undefined}>
-        {f.lastOk ? ago(f.lastOk) : <Absent />}
-      </td>
-      <td className="num">
-        {switchable && (
+      ),
+    },
+    { key: "kind", label: "kind", weight: 10, cell: (f) => <Badge>{KIND_LABEL[f.kind]}</Badge> },
+    {
+      key: "state",
+      label: "state",
+      weight: 22,
+      title: (f) => f.note || undefined,
+      cell: (f) => (
+        <>
+          <Badge tone={STATE_TONE[f.state] ?? "plain"}>{f.state}</Badge>
+          {f.note && <span className="dim"> {f.note}</span>}
+        </>
+      ),
+    },
+    {
+      key: "format",
+      label: "format",
+      weight: 8,
+      cell: (f) => (f.format ? <code>{f.format}</code> : <Absent />),
+    },
+    { key: "items", label: "items", weight: 7, num: true, cell: (f) => f.items },
+    {
+      key: "last",
+      label: "last read",
+      weight: 11,
+      cls: "dim",
+      title: (f) => f.lastOk ?? undefined,
+      cell: (f) => (f.lastOk ? ago(f.lastOk) : <Absent />),
+    },
+    {
+      key: "actions",
+      label: "",
+      weight: 17,
+      num: true,
+      cell: (f) => (
+        <>
+          {switchable(f) && (
+            <button
+              type="button"
+              className="mini-act"
+              disabled={busy !== null}
+              onClick={() => onToggle(f.name, f.state === "off")}
+            >
+              {busy === f.name ? "…" : f.state === "off" ? "Turn on" : "Turn off"}
+            </button>
+          )}
           <button
             type="button"
             className="mini-act"
-            disabled={busy !== null}
-            onClick={() => onToggle(f.name, off)}
+            disabled={busy !== null || offline}
+            onClick={() => onCheck(f.url)}
           >
-            {busy === f.name ? "…" : off ? "Turn on" : "Turn off"}
+            {busy === f.url ? "…" : "Check"}
           </button>
-        )}
-        <button
-          type="button"
-          className="mini-act"
-          disabled={busy !== null || offline}
-          onClick={() => onCheck(f.url)}
-        >
-          {busy === f.url ? "…" : "Check"}
-        </button>
-      </td>
-    </tr>
-  );
+        </>
+      ),
+    },
+  ];
 }
 
 function CheckResult({ r }: { r: FeedCheck }) {

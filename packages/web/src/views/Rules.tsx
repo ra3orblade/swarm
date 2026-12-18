@@ -9,6 +9,7 @@ import type { AgentCoverage } from "@swarm/core/agenthooks";
 import type { RuleEffectReport, RuleStat } from "@swarm/core/ruleeffect";
 import { routes } from "../api/endpoints";
 import { useResource } from "../api/useResource";
+import { type MiniColumn, MiniTable } from "../components/MiniTable";
 import { Columns, Panel, Stack } from "../components/Panel";
 import { Sparkline } from "../components/Sparkline";
 import { Badge, Empty, Failed, Loading, Section, Stat, StatRow } from "../components/ui";
@@ -70,54 +71,47 @@ function RuleCard({ rule }: { rule: RuleStat }) {
   );
 }
 
+const AGENT_COLUMNS: MiniColumn<AgentCoverage>[] = [
+  { key: "agent", label: "agent", weight: 18, cell: (a) => <b>{a.label}</b> },
+  {
+    key: "hook",
+    label: "hook",
+    weight: 14,
+    cell: (a) =>
+      a.present ? (
+        a.installed ? (
+          <Badge tone="ok">on</Badge>
+        ) : (
+          <Badge tone="warn">swarm install</Badge>
+        )
+      ) : (
+        <span className="dim">not here</span>
+      ),
+  },
+  { key: "sees", label: "sees", weight: 30, title: (a) => a.covers, cell: (a) => a.covers },
+  {
+    key: "note",
+    label: "note",
+    weight: 38,
+    cls: "dim",
+    title: (a) => a.note ?? "",
+    cell: (a) => a.note ?? "",
+  },
+];
+
 /** M12.4: the same rules, on every agent whose hook Swarm is in. */
 function WhereRulesHold() {
   const { data } = useResource<AgentCoverage[]>(routes.ruleAgents());
   if (!data) return null;
   return (
     <Panel title="Where the rules hold" hint="each agent's own pre-tool hook">
-      <table className="mini">
-        <colgroup>
-          <col style={{ width: "18%" }} />
-          <col style={{ width: "14%" }} />
-          <col style={{ width: "30%" }} />
-          <col style={{ width: "38%" }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>agent</th>
-            <th>hook</th>
-            <th>sees</th>
-            <th>note</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((a) => (
-            <tr key={a.agent}>
-              <td>
-                <b>{a.label}</b>
-              </td>
-              <td>
-                {a.present ? (
-                  a.installed ? (
-                    <Badge tone="ok">on</Badge>
-                  ) : (
-                    <Badge tone="warn">swarm install</Badge>
-                  )
-                ) : (
-                  <span className="dim">not here</span>
-                )}
-              </td>
-              <td className="clip" title={a.covers}>
-                {a.covers}
-              </td>
-              <td className="clip dim" title={a.note ?? ""}>
-                {a.note ?? ""}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <MiniTable
+        id="rule-agents"
+        rowPx={34}
+        rows={data}
+        rowKey={(a) => a.agent}
+        columns={AGENT_COLUMNS}
+      />
     </Panel>
   );
 }

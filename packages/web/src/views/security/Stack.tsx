@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import { routes } from "../../api/endpoints";
 import { useResource } from "../../api/useResource";
 import { type Column, DataGrid } from "../../components/DataGrid";
+import { type MiniColumn, MiniTable } from "../../components/MiniTable";
 import { Panel } from "../../components/Panel";
 import { PathCell } from "../../components/PathCell";
 import { Badge, Empty, Failed, Loading, Stat, StatRow } from "../../components/ui";
@@ -116,6 +117,45 @@ interface ManifestRow {
   error: string | null;
 }
 
+function manifestColumns(scoped: boolean): MiniColumn<ManifestRow>[] {
+  return [
+    ...(scoped
+      ? []
+      : [
+          {
+            key: "project",
+            label: "project",
+            weight: 16,
+            cell: (m: ManifestRow) => m.name,
+          },
+        ]),
+    {
+      key: "manifest",
+      label: "manifest",
+      weight: scoped ? 44 : 30,
+      cls: "path",
+      cell: (m) => <PathCell path={m.path} />,
+    },
+    { key: "kind", label: "kind", weight: 14, cell: (m) => <code>{m.kind}</code> },
+    { key: "packages", label: "packages", weight: 10, num: true, cell: (m) => m.packages },
+    {
+      key: "scanned",
+      label: "scanned",
+      weight: 12,
+      cls: "dim",
+      title: (m) => m.scannedAt,
+      cell: (m) => ago(m.scannedAt),
+    },
+    {
+      key: "state",
+      label: "state",
+      weight: 18,
+      title: (m) => m.error ?? undefined,
+      cell: (m) => (m.error ? <Badge tone="warn">{m.error}</Badge> : <Badge tone="ok">read</Badge>),
+    },
+  ];
+}
+
 /** Every manifest the scan knows, with its state; the project column only across all projects. */
 function ManifestsPanel({
   manifests,
@@ -131,46 +171,13 @@ function ManifestsPanel({
       title="Manifests"
       hint={`scanned ${ago(scannedAt)} ago · re-read when a file's mtime or size moves`}
     >
-      <table className="mini">
-        <colgroup>
-          {!scoped && <col style={{ width: "16%" }} />}
-          <col style={{ width: scoped ? "44%" : "30%" }} />
-          <col style={{ width: "14%" }} />
-          <col style={{ width: "10%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "18%" }} />
-        </colgroup>
-        <thead>
-          <tr>
-            {!scoped && <th>project</th>}
-            <th>manifest</th>
-            <th>kind</th>
-            <th className="num">packages</th>
-            <th>scanned</th>
-            <th>state</th>
-          </tr>
-        </thead>
-        <tbody>
-          {manifests.map((m) => (
-            <tr key={`${m.projectId}:${m.path}`}>
-              {!scoped && <td className="clip">{m.name}</td>}
-              <td className="clip path">
-                <PathCell path={m.path} />
-              </td>
-              <td>
-                <code>{m.kind}</code>
-              </td>
-              <td className="num">{m.packages}</td>
-              <td className="dim" title={m.scannedAt}>
-                {ago(m.scannedAt)}
-              </td>
-              <td className="clip" title={m.error ?? undefined}>
-                {m.error ? <Badge tone="warn">{m.error}</Badge> : <Badge tone="ok">read</Badge>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <MiniTable
+        id="security-manifests"
+        rowPx={34}
+        rows={manifests}
+        rowKey={(m) => `${m.projectId}:${m.path}`}
+        columns={manifestColumns(scoped)}
+      />
     </Panel>
   );
 }

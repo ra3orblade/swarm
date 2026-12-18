@@ -796,10 +796,14 @@ button.pk-row {
 .pk-row .badge {
   margin: 0;
 }
+/* The body scrolls inside the window's max height: News › Sources lists 51 feeds, and without this
+   the window clipped them with the "add a source" field below, out of reach. */
 .pk-b {
   padding: 12px 14px;
   display: grid;
   gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .pk-b label,
 .pk-b .pk-lbl {
@@ -1563,6 +1567,12 @@ tbody td > svg.ph[width="16"],
   transform: translateY(-50%);
   background: var(--panel-2);
 }
+/* A right-aligned header (a numeric column, fancy-grid 0.2.1) ends at the right edge, so its caret
+   overlays the start instead. */
+.card.grid .fg-head-cell[data-align="right"] .fg-head-menu {
+  right: auto;
+  left: 4px;
+}
 /* Rows are separated by a rule under each, not by column lines. */
 .card.grid .fg-cell {
   border-right: 0;
@@ -2166,45 +2176,53 @@ main:has(> .sess) > h2.hrow {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
-table.mini {
+/* The small read-only tables (components/MiniTable.tsx, M11.17): a header band, no rules between
+   rows, 13px text, and a 14px gutter (7px a side) so a right-aligned number never sits flush
+   against the next column. They live inside panels, so no card, border or background of their own. */
+/* `contain: inline-size`: the panel decides the width, never the columns. A grid reports its laid-out
+   column widths as its minimum, so in a two-column view it widened its own panel and squeezed the
+   other one; the fixed-layout table it replaced had no minimum to speak of. */
+.mini-grid {
+  contain: inline-size;
+  --fg-bg: transparent;
+  --fg-row-hover-bg: transparent;
+  --fg-font-size: var(--fs-md);
+  --fg-cell-padding-x: 7px;
+}
+.mini-grid.clickable {
+  --fg-row-hover-bg: var(--panel-2);
+}
+.mini-grid.clickable .fg-row {
+  cursor: pointer;
+}
+.mini-grid .fg-root {
   border: 0;
-  table-layout: fixed;
-  width: 100%;
+  background: transparent;
 }
-/* Cells default to baseline alignment, so a mono path and a sans number in the same row sit at
-     different heights and the row reads as untidy. Centre them, and give the row enough height
-     that the text is not hard against its neighbours. */
-table.mini td {
-  padding: 6px 0;
-  border: 0;
-  font-size: var(--fs-md);
-  vertical-align: middle;
+.mini-grid .fg-head {
+  border-bottom-color: var(--line);
 }
-table.mini th {
-  padding-top: 6px;
-  padding-bottom: 6px;
-  vertical-align: middle;
+.mini-grid .fg-head-cell {
+  font-size: var(--fs-sm);
+  border-right: 0;
 }
-/* Columns need a gutter of their own: a right-aligned number sits flush against whatever
-     follows it, which put "4%" and "app.js" hard up against each other. */
-table.mini th + th,
-table.mini td + td {
-  padding-left: 14px;
+.mini-grid .fg-head-cell > .fg-icon {
+  display: none;
 }
-table.mini td:first-child {
+.mini-grid .fg-cell {
+  border-right: 0;
+}
+.mini-grid .fg-body > .fg-row {
+  border-bottom: 0;
+}
+.mini-grid .gc {
+  --cap: calc(var(--fs-md) * 0.352);
+}
+.gc.lead {
   color: var(--fg-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-table.mini td.num {
+.gc.mnum {
   color: var(--dim);
-  width: 34px;
-}
-table.mini td.clip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* spend */

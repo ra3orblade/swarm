@@ -155,7 +155,7 @@ const NONE: IconParam = { icon: (() => null) as unknown as IconComponent };
  * Every glyph fancy-grid draws, from the dashboard's pixel set. Property-kind icons are blank:
  * every Swarm column is a custom one, and the same glyph beside each name would say nothing.
  */
-const ICONS: Partial<Record<GridIcon, IconParam>> = {
+export const ICONS: Partial<Record<GridIcon, IconParam>> = {
   ...Object.fromEntries(
     Object.values(GridIcon)
       .filter(

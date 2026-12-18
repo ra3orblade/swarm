@@ -8,6 +8,7 @@
 import type { SecurityReport } from "@swarm/core/security";
 import { routes } from "../../api/endpoints";
 import { useResource } from "../../api/useResource";
+import { type MiniColumn, MiniTable } from "../../components/MiniTable";
 import { Columns, Panel, Stack } from "../../components/Panel";
 import { Badge, Empty, Failed, Loading, Stat, StatRow } from "../../components/ui";
 import { useUiStore } from "../../state/ui";
@@ -16,6 +17,65 @@ import { useUiStore } from "../../state/ui";
 function Ticks({ text }: { text: string }) {
   // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
   return <>{text.split("`").map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>;
+}
+
+const HOST_COLUMNS: MiniColumn<SecurityReport["egress"][number]>[] = [
+  {
+    key: "host",
+    label: "host",
+    weight: 60,
+    cls: "path",
+    cell: (h) => <b>{h.host}</b>,
+  },
+  { key: "times", label: "times", weight: 20, num: true, cell: (h) => h.hits },
+  {
+    key: "sessions",
+    label: "sessions",
+    weight: 20,
+    num: true,
+    cell: (h) => h.sessions,
+  },
+];
+
+function wouldColumns(
+  modes: SecurityReport["modes"],
+): MiniColumn<SecurityReport["rules"][number]>[] {
+  return [
+    { key: "rule", label: "rule", weight: 20, cell: (w) => <code>{w.rule}</code> },
+    {
+      key: "mode",
+      label: "mode",
+      weight: 12,
+      cell: (w) => {
+        const mode = modes?.[w.rule] ?? "off";
+        return (
+          <Badge tone={mode === "deny" ? "bad" : mode === "ask" ? "warn" : "plain"}>{mode}</Badge>
+        );
+      },
+    },
+    {
+      key: "hits",
+      label: "would hit",
+      weight: 10,
+      num: true,
+      cell: (w) => w.hits || <span className="dim">0</span>,
+    },
+    {
+      key: "sessions",
+      label: "sessions",
+      weight: 10,
+      num: true,
+      cell: (w) => w.sessions || <span className="dim">0</span>,
+    },
+    {
+      key: "example",
+      label: "for example",
+      weight: 48,
+      title: (w) => w.examples.join("\n"),
+      cell: (w) =>
+        w.examples[0] ? <Ticks text={w.examples[0]} /> : <span className="dim">nothing yet</span>,
+    },
+  ];
 }
 
 export function Activity() {
@@ -61,31 +121,12 @@ export function Activity() {
         <Columns>
           <Panel title="Hosts reached" hint="named in a command or a fetch">
             {remote.length > 0 ? (
-              <table className="mini">
-                <colgroup>
-                  <col style={{ width: "60%" }} />
-                  <col style={{ width: "20%" }} />
-                  <col style={{ width: "20%" }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>host</th>
-                    <th className="num">times</th>
-                    <th className="num">sessions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {remote.slice(0, 14).map((h) => (
-                    <tr key={h.host}>
-                      <td className="clip path">
-                        <b>{h.host}</b>
-                      </td>
-                      <td className="num">{h.hits}</td>
-                      <td className="num">{h.sessions}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <MiniTable
+                id="security-hosts"
+                rows={remote.slice(0, 14)}
+                rowKey={(h) => h.host}
+                columns={HOST_COLUMNS}
+              />
             ) : (
               <div className="dim">Nothing but localhost.</div>
             )}
@@ -143,50 +184,13 @@ export function Activity() {
           title="What the new rules would catch"
           hint="counted whatever their mode, so a rule you turned off still shows what it would catch"
         >
-          <table className="mini">
-            <colgroup>
-              <col style={{ width: "20%" }} />
-              <col style={{ width: "12%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "48%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>rule</th>
-                <th>mode</th>
-                <th className="num">would hit</th>
-                <th className="num">sessions</th>
-                <th>for example</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rules.map((w) => {
-                const mode = data.modes?.[w.rule] ?? "off";
-                return (
-                  <tr key={w.rule}>
-                    <td>
-                      <code>{w.rule}</code>
-                    </td>
-                    <td>
-                      <Badge tone={mode === "deny" ? "bad" : mode === "ask" ? "warn" : "plain"}>
-                        {mode}
-                      </Badge>
-                    </td>
-                    <td className="num">{w.hits || <span className="dim">0</span>}</td>
-                    <td className="num">{w.sessions || <span className="dim">0</span>}</td>
-                    <td className="clip" title={w.examples.join("\n")}>
-                      {w.examples[0] ? (
-                        <Ticks text={w.examples[0]} />
-                      ) : (
-                        <span className="dim">nothing yet</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <MiniTable
+            id="security-would"
+            rowPx={34}
+            rows={data.rules}
+            rowKey={(w) => w.rule}
+            columns={wouldColumns(data.modes)}
+          />
           <p className="dim note">
             Turn one on in <code>.swarm.toml</code> or <code>~/.swarm/config.toml</code> under{" "}
             <code>[rules]</code> — <code>ask</code> to be asked, <code>deny</code> to refuse. A rule
