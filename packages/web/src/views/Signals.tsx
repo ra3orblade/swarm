@@ -215,7 +215,6 @@ export function Signals() {
           columns={CLUSTER_COLUMNS}
           rows={data.clusters}
           rowKey={(c) => `${c.kind}|${c.name}|${c.task ?? ""}`}
-          defaultPageSize={0}
         />
       ) : (
         <Empty>No signal has fired in the last 14 days{project ? " in this project" : ""}.</Empty>
@@ -227,13 +226,7 @@ export function Signals() {
         spaced
       />
       {data.defs.length > 0 ? (
-        <DataGrid
-          id="signal-defs"
-          columns={DEF_COLUMNS}
-          rows={data.defs}
-          rowKey={(d) => d.name}
-          defaultPageSize={0}
-        />
+        <DataGrid id="signal-defs" columns={DEF_COLUMNS} rows={data.defs} rowKey={(d) => d.name} />
       ) : (
         <Empty>
           No signals configured. A signal is a full-text query over what a session said and did, or
@@ -249,7 +242,7 @@ export function Signals() {
           columns={scoreColumns(openSession)}
           rows={scored}
           rowKey={(s) => s.sessionId}
-          defaultPageSize={15}
+          maxRows={15}
         />
       ) : (
         <Empty>No session with enough tool calls to score yet.</Empty>

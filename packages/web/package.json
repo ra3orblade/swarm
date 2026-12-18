@@ -15,6 +15,7 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@react-fancy-grid/core": "^0.2.0",
     "@react-fancy-menus/core": "^0.2.1",
     "@swarm/client": "workspace:*",
     "@swarm/core": "workspace:*",

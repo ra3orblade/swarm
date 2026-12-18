@@ -83,6 +83,20 @@ export const ICONS = [
   "calendar",
   "eye-slash",
   "funnel",
+  // the data grids' own controls (fancy-grid's GridIcon roles, mapped in components/DataGrid.tsx)
+  "arrow-up",
+  "arrow-down",
+  "chevron-left",
+  "chevron-right",
+  "sort-vertical",
+  "calculator",
+  "text-align-left",
+  "text-align-center",
+  "text-align-right",
+  "minus",
+  "drag-and-drop",
+  "pencil",
+  "text-wrap",
 ];
 // app-facing key -> pixelarticons filename (closest pixel-art equivalent)
 const NAME_MAP: Record<string, string> = {

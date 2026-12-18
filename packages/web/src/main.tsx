@@ -5,6 +5,7 @@
  * catches a poll or an event stream that forgot how to stop. `startSnapshotFeed` returns its
  * teardown for that reason.
  */
+import { MenuProvider } from "@react-fancy-menus/core/runtime";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
@@ -14,6 +15,8 @@ import { App } from "./app/App";
 import "./menus";
 import { applyStoredTheme } from "./lib/theme";
 import { installTooltip } from "./lib/tooltip";
+// fancy-grid's stylesheet first, so the dashboard's theme of it (in dashboard.css) wins.
+import "@react-fancy-grid/core/runtime.css";
 import "./styles/dashboard.css";
 
 // Before the first render: an effect runs after paint, which would flash light at a dark-theme user.
@@ -25,6 +28,10 @@ if (!host) throw new Error("dashboard: #root is missing from index.html");
 
 createRoot(host).render(
   <StrictMode>
-    <App />
+    {/* The data grids' own menus (column list, column menu) need a provider above them. Swarm's
+        menus keep theirs in the island's root; this one belongs to the app tree. */}
+    <MenuProvider>
+      <App />
+    </MenuProvider>
   </StrictMode>,
 );

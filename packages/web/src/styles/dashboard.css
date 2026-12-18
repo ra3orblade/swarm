@@ -82,7 +82,8 @@
   --acc-contrast: #ffffff;
   /* recurring spacing */
   --pad-cell: 9px 12px;
-  --pad-page: 16px 24px 24px 24px;
+  --pad-page-top: 16px;
+  --pad-page: var(--pad-page-top) 24px 24px 24px;
   --pad-ctl: 7px 11px;
   --pad-row: 7px 10px;
   --gap-sec: 18px;
@@ -1411,21 +1412,13 @@ tbody td {
 tbody tr:last-child td {
   border-bottom: 0;
 }
-/* edge tool cell: never ellipsize (the browser's "…" showed as a stray dot on every row) */
-/* The cell holds one button and no words, so its line box should be exactly that button: with a
-     text line-height still in force the strut sat under the icon and pushed it ~1px off the row. */
-tbody td.td-tools {
-  text-overflow: clip;
-  padding-left: 0;
-  padding-right: 0;
-  text-align: center;
-  line-height: 0;
-}
 /* badge-only cells: the pill has its own margin, so the cell never needs an ellipsis */
-tbody td.td-badge {
+tbody td.td-badge,
+.gc.td-badge {
   text-overflow: clip;
 }
-tbody td.td-badge .badge {
+tbody td.td-badge .badge,
+.gc.td-badge .badge {
   margin-right: 0;
 }
 /* Only rows that actually open something get the pointer — a right-click menu (data-ctx alone)
@@ -1440,13 +1433,6 @@ tbody tr[data-s] {
 tbody tr:hover {
   background: var(--panel-2);
 }
-/* The status-dot cell alone opts out of clipping: `.s.active` paints a pulsing ring
-     that a 24px `overflow:hidden` cell would shear off. Scoped to that cell on purpose --
-     as `td:first-child` it also un-clipped the first *content* column of every grid, so long
-     values (branch names on Outcomes) painted straight over the next column. */
-tbody td.td-lead {
-  overflow: visible;
-}
 /* Inline icons in a cell, centred on the text the way the eye reads it.
      The optical middle of a line is the centre of its capitals, half a cap-height above the
      baseline — 0.352em here, this stack's cap measuring 0.70em. So a box of height H belongs at
@@ -1457,21 +1443,23 @@ tbody td.td-lead {
      SVG's own width attribute so every size gets its exact offset.
 
      Only boxes that share their line with words get this. A badge alone in a cell, or the lone icon
-     of a `.td-tools` cell, has nothing to line up with and is already centred by the cell — lifting
+     of an edge cell, has nothing to line up with and is already centred by the cell — lifting
      those would push them off the row instead. Direct children only, for the same reason: an icon
      inside `.pg` is a flex item whose own alignment is the wrapper's business, and setting
      vertical-align on it shifted the whole inline-flex box's baseline instead. */
 tbody td {
   --cap: calc(var(--fs-lg) * 0.352);
 }
-tbody td .pg {
+tbody td .pg,
+.gc .pg {
   vertical-align: calc(var(--cap) - 8px);
 }
 /* An inline-flex box takes its baseline from its first flex item, so the wrapper sat 2px lower
      when its glyph was a 12px icon than when it was a 16px image — the same project column, two
      different alignments depending on which project. This zero-width strut is always the first
      item and always the full height, so every `.pg` reports the same baseline whatever is in it. */
-tbody td .pg::before {
+tbody td .pg::before,
+.gc .pg::before {
   content: "";
   display: block;
   width: 0;
@@ -1482,30 +1470,80 @@ tbody td .pg::before {
      ~7px and grew the row with it ("built-in" in the MCP grid). `overflow: hidden` moves the
      baseline to the bottom margin edge, which is what the offset below assumes. Nothing is
      clipped: the pill's padding already clears its own line box. */
-tbody td > * + .badge {
+tbody td > * + .badge,
+.gc > * + .badge {
   overflow: hidden;
   vertical-align: calc(var(--cap) - var(--pill-h) / 2);
 }
-tbody td:not(.td-tools) > svg.ph[width="12"] {
+tbody td > svg.ph[width="12"],
+.gc > svg.ph[width="12"] {
   vertical-align: calc(var(--cap) - 6px);
 }
-tbody td:not(.td-tools) > svg.ph[width="13"] {
+tbody td > svg.ph[width="13"],
+.gc > svg.ph[width="13"] {
   vertical-align: calc(var(--cap) - 6.5px);
 }
-tbody td:not(.td-tools) > svg.ph[width="14"] {
+tbody td > svg.ph[width="14"],
+.gc > svg.ph[width="14"] {
   vertical-align: calc(var(--cap) - 7px);
 }
-tbody td:not(.td-tools) > svg.ph[width="16"] {
+tbody td > svg.ph[width="16"],
+.gc > svg.ph[width="16"] {
   vertical-align: calc(var(--cap) - 8px);
 }
-/* data-grid (table.js): sortable/resizable/reorderable headers + filter row */
-.dt thead th {
-  position: relative;
-  user-select: none;
-  -webkit-user-select: none;
+/* ---- Data grids (M11.16): fancy-grid, in the dashboard's colours and density ----
+   Its tokens are set on :root, after its own stylesheet (main.tsx imports that first), so they win
+   over its light and dark defaults alike, and its menus — which render outside any grid — get them
+   too. Row and header heights are set in components/DataGrid.tsx, where the virtualiser needs them. */
+:root {
+  --fg-bg: var(--panel);
+  --fg-fg: var(--fg);
+  --fg-muted-fg: var(--dim);
+  --fg-border: var(--line-2);
+  --fg-head-bg: var(--panel-2);
+  --fg-head-fg: var(--dim);
+  --fg-row-hover-bg: var(--panel-2);
+  --fg-control-hover-bg: var(--line);
+  --fg-control-active-bg: var(--line);
+  --fg-field-border: var(--line);
+  --fg-accent: var(--acc);
+  --fg-focus-ring: var(--acc-soft);
+  --fg-font: var(--sans);
+  --fg-font-size: var(--fs-lg);
+  --fg-font-size-small: var(--fs-sm);
+  --fg-line-height: 1.5;
+  --fg-cell-padding-x: 12px;
+  --fg-radius: var(--r-sm);
+  --fg-duration: var(--t-fast);
 }
-/* visible column dividers in the header: the "these columns are adjustable" cue */
-.dt thead tr:first-child th[data-col]:not(:last-child)::after {
+/* The page scrolls, not the card. A card with `overflow-x: auto` computes `overflow-y: auto` too,
+   so fancy-grid would take it for the scroller and the sticky header would stick inside it; the
+   grid scrolls sideways on its own. */
+.card.grid {
+  overflow: visible;
+}
+.card.grid .fg-root {
+  background: transparent;
+}
+.card.grid .fg-head-wrap {
+  border-radius: calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;
+}
+.card.grid .fg-head {
+  border-bottom-color: var(--line);
+}
+/* Stuck to main's top edge, not to its padding: at `top: 0` the rows scrolled past the header
+   showed through the page padding above it. */
+.card.grid .fg-head-wrap[data-sticky] {
+  top: calc(-1 * var(--pad-page-top));
+}
+/* Headers as the old grid drew them: small dim labels with a short divider between columns, and no
+   property-kind glyph (every column is a custom one, so it would be the same glyph each time). */
+.card.grid .fg-head-cell {
+  position: relative;
+  font-size: var(--fs-sm);
+  border-right: 0;
+}
+.card.grid .fg-head-cell::after {
   content: "";
   position: absolute;
   right: 0;
@@ -1513,128 +1551,60 @@ tbody td:not(.td-tools) > svg.ph[width="16"] {
   height: 50%;
   border-right: 1px solid var(--line);
 }
-.dt thead th[data-sort] {
-  cursor: pointer;
+.card.grid .fg-head-cell > .fg-icon {
+  display: none;
 }
-.dt thead th[data-sort]:hover {
-  color: var(--fg-2);
-}
-.dt thead th.dragging {
-  opacity: 0.4;
-}
-.dt .th-l {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.dt th.num .th-l {
-  justify-content: flex-end;
-  width: 100%;
-}
-.dt .sort {
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  display: inline-block;
-}
-.dt .sort.asc {
-  border-bottom: 5px solid var(--acc);
-}
-.dt .sort.desc {
-  border-top: 5px solid var(--acc);
-}
-.dt .th-grip {
+/* The column-menu caret overlays the label's end on hover instead of reserving room in every
+   header, which cut "cost" and "age" down to "c…" and "a." in the narrow numeric columns. */
+.card.grid .fg-head-menu {
   position: absolute;
-  top: 0;
-  right: -4px;
-  width: 9px;
-  height: 100%;
-  cursor: col-resize;
-  z-index: 2;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--panel-2);
 }
-.dt .th-grip:hover {
-  background: linear-gradient(
-    to right,
-    transparent 3px,
-    var(--acc) 3px,
-    var(--acc) 5px,
-    transparent 5px
-  );
+/* Rows are separated by a rule under each, not by column lines. */
+.card.grid .fg-cell {
+  border-right: 0;
 }
-/* The grip straddles the boundary it drags, so it hangs 4px past its column. On the *last* column
-   that boundary is the table's own right edge, and those 4px made `scrollWidth` exceed
-   `clientWidth` — a grid that fit its card still scrolled sideways. Same fix as PR #130, which
-   landed on index.html; this stylesheet is a separate copy and would not inherit it. */
-.dt thead th:last-child .th-grip {
-  right: 0;
+.card.grid .fg-body > .fg-row:last-child {
+  border-bottom: 0;
 }
-.dt thead th:last-child .th-grip:hover {
-  background: linear-gradient(to left, var(--acc) 0, var(--acc) 2px, transparent 2px);
+/* The status dot's pulsing ring would be sheared off by a clipping cell. */
+.card.grid .fg-pin-cell {
+  overflow: visible;
 }
-body.col-resizing {
-  cursor: col-resize;
+.card.grid .fg-filter-input {
+  background: var(--panel-2);
+  border-color: var(--line);
+  font: var(--fs-sm) var(--mono);
 }
-body.col-resizing .dt thead th {
-  cursor: col-resize;
+.card.grid .fg-empty {
+  padding: 18px;
+  color: var(--dim);
 }
-.dt .th-tools {
+/* A cell's content: one inline box, so text, <b>, icons and badges share a line box the alignment
+   rules below can work with, and a long value ends in an ellipsis rather than under the next cell. */
+.gc {
+  --cap: calc(var(--fs-lg) * 0.352);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.fg-cell[data-align="right"] > .gc {
   text-align: right;
 }
-/* Pin the edge column. When the grid is wider than its card the card scrolls, and whatever sits
-     at the right edge is what gets cut — which made the whole table read as broken rather than as
-     scrollable. The tools column stays put and stays clickable instead. */
-.dt .th-tools,
-.dt .td-tools {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-}
-.dt .th-tools {
-  background: var(--panel-2);
-}
-.dt .td-tools {
-  background: var(--panel);
-}
-tbody tr:hover .td-tools {
-  background: var(--panel-2);
-}
-.dt .th-cols {
-  cursor: pointer;
-  color: var(--faint);
-  display: inline-flex;
-}
-.dt .th-cols:hover {
-  color: var(--fg-2);
-}
-.dt tr.filters th {
-  padding: 4px 8px;
-  background: var(--panel);
-}
-.dt tr.filters input {
-  width: 100%;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  color: var(--fg);
-  padding: 3px 7px;
-  border-radius: var(--r-sm);
-  font: var(--fs-sm) var(--mono);
-  outline: none;
-}
-.dt tr.filters input:focus {
-  border-color: var(--acc);
-}
-.dt .tbl-empty td {
-  color: var(--dim);
-  text-align: center;
-  padding: 18px;
-  cursor: default;
-}
-td b {
+td b,
+.gc b {
   font-weight: 600;
   color: var(--fg);
 }
-td.now {
+td.now,
+.gc.now {
   font-family: var(--mono);
   font-size: var(--fs-mono);
   color: var(--fg-2);
@@ -1643,7 +1613,8 @@ td.now {
    This was `td.br`, matching only when the class sat on the cell itself. React puts it on a
    <span> inside the cell (and uses it outside tables too: Search, Graphs, Incidents), so the
    selector matched nothing and every branch name silently rendered as 14px body sans. */
-td.br {
+td.br,
+.gc.br {
   font-family: var(--mono);
   font-size: var(--fs-mono);
   color: var(--fg-2);
@@ -1653,10 +1624,12 @@ td.br {
 .br + .badge {
   margin-left: 6px;
 }
-td.now {
+td.now,
+.gc.now {
   color: var(--dim);
 }
-td a {
+td a,
+.gc a {
   color: var(--acc);
 }
 .num {
@@ -2800,7 +2773,8 @@ header #settings {
   color: var(--faint);
   margin-right: 6px;
 }
-td .more {
+td .more,
+.fg-cell .more {
   opacity: 0;
   color: var(--faint);
   padding: 2px;
@@ -2813,13 +2787,15 @@ td .more {
   vertical-align: middle;
 }
 tr:hover td .more,
+.fg-row:hover .more,
 .proj:hover .more,
 tr.menu-open td .more,
 .menu-open > .more,
 .more.menu-open {
   opacity: 1;
 }
-td .more:hover {
+td .more:hover,
+.fg-cell .more:hover {
   background: var(--line);
   color: var(--fg);
 }
@@ -3862,14 +3838,6 @@ body.nosb .nudge {
      <body>. It is invisible to *layout* but not to *selectors*: `body > aside` stopped matching the
      moment the tree gained this wrapper, which silently dropped the sidebar's padding, border and
      background. The layout rules above therefore address `#root > …` directly rather than <body>. */
-/* `.th-cols` is a <button> in the React grid (it must be focusable) where it used to be a <span>;
-   strip the browser chrome so it still reads as the bare sliders glyph. */
-.dt .th-cols {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-}
 #root {
   display: contents;
 }
@@ -3994,38 +3962,6 @@ tr.clickable {
   display: inline-flex;
   align-items: stretch;
   gap: 4px;
-}
-
-/* Paging controls under a grid (M11.4). Sits inside the card, below the table, so it scrolls with
-   the grid rather than floating away from the rows it describes. */
-.gpager {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--line);
-  font-size: var(--fs-sm);
-}
-.gpager .gp-size {
-  margin-left: auto;
-}
-.gp-btn {
-  appearance: none;
-  background: none;
-  border: 0;
-  padding: 2px;
-  border-radius: var(--r-xs);
-  color: var(--dim);
-  cursor: pointer;
-  display: inline-flex;
-}
-.gp-btn:hover:not(:disabled) {
-  color: var(--acc);
-  background: var(--panel-2);
-}
-.gp-btn:disabled {
-  color: var(--line-2);
-  cursor: default;
 }
 
 /* Add-a-project input in the sidebar header (M11.6). It sits below the heading rather than inside
